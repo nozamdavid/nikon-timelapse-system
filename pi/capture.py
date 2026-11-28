@@ -58,10 +58,10 @@ def main():
         GPHOTO,
         "--set-config", "capturetarget=Memory card",
         "--keep",
-        "--filename", str(STAGE / "%Y%m%dT%H%M%S-%n.%C"),
+        "--filename", "%f.%C",
         "--capture-tethered",
     ]
-    process = subprocess.Popen(command)
+    process = subprocess.Popen(command, cwd=STAGE)
     try:
         while running:
             if process.poll() is not None and running:
