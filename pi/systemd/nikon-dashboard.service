@@ -5,8 +5,7 @@ After=network.target
 [Service]
 Type=simple
 User=pi
-Environment=NIKON_STATUS=/home/pi/.local/share/nikon-timelapse/status.json
-Environment=NIKON_PORT=8080
+EnvironmentFile=-/etc/default/nikon-timelapse
 ExecStart=/usr/bin/python3 /opt/nikon-timelapse/pi/dashboard.py
 Restart=always
 RestartSec=3

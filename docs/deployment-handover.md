@@ -1,8 +1,8 @@
 # Deployment handover
 
-The live camera session is production. The recorded live state is the original
-`nikon-capture.service` running `/opt/legacy-capture/bin/capture.sh` with gphoto2
-PID_RECORDED_AT_HANDOVER. The replacement package is installed under `/opt/nikon-timelapse`.
+The live camera session is production. Record the existing capture command and
+process ID before scheduling a handover window. The replacement package path
+and all network values come from the installation's environment files.
 
 ## Read-only comparison
 
@@ -13,12 +13,11 @@ systemctl cat nikon-capture.service
 systemctl show nikon-capture.service -p ActiveState -p SubState -p MainPID -p ExecStart
 ps -eo pid,ppid,user,etime,args | grep -E 'gphoto2|capture' | grep -v grep
 diff -u /etc/systemd/system/nikon-capture.service /opt/nikon-timelapse/pi/systemd/nikon-capture.service
-findmnt -rn -M /mnt/nikon-nas -o SOURCE,TARGET,FSTYPE,OPTIONS
+findmnt -rn -M "$NIKON_DESTINATION" -o SOURCE,TARGET,FSTYPE,OPTIONS
 ```
 
-The expected mount source is `STORAGE_HOST:/export/nikon-z6`. Confirm the
-replacement unit points at `/opt/nikon-timelapse/pi/capture.py`, uses the local
-staging path, and has the expected destination and mount source.
+Confirm the replacement unit points at the installed `pi/capture.py`, uses the
+configured staging path, and has the expected destination and mount source.
 
 ## Safe handover window
 

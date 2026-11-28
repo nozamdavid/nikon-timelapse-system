@@ -6,11 +6,8 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=root
-Environment=NIKON_U1_HOST=PRINTER_HOST
-Environment=NIKON_RELAY_MODE=armed
-Environment=NIKON_RELAY_SOURCE=macro
 EnvironmentFile=-/etc/default/nikon-relay
-ExecStart=/usr/bin/python3 /opt/nikon-timelapse/pi/relay.py --u1-host ${NIKON_U1_HOST} --source ${NIKON_RELAY_SOURCE} --mode ${NIKON_RELAY_MODE}
+ExecStart=/bin/sh -c '/usr/bin/python3 /opt/nikon-timelapse/pi/relay.py --u1-host "$NIKON_U1_HOST" --source "${NIKON_RELAY_SOURCE:-macro}" --mode "${NIKON_RELAY_MODE:-dry-run}"'
 Restart=always
 RestartSec=3
 

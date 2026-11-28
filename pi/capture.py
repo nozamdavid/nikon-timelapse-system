@@ -23,7 +23,7 @@ stable_sizes = {}
 
 
 def transfer_ready_files():
-    expected = os.environ.get("NIKON_EXPECTED_SOURCE", "STORAGE_HOST:/export/nikon-z6")
+    expected = os.environ.get("NIKON_EXPECTED_SOURCE", "server:/export/nikon-z6")
     mounted = subprocess.run(
         ["findmnt", "-rn", "-M", str(DEST), "-o", "SOURCE"],
         text=True,

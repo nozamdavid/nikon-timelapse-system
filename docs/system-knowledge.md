@@ -4,7 +4,7 @@
 
 The Nikon Z6 uses a stripped DC2 cable. The two shutter wires connect to the normally open contact pair of a relay. The third cable wire remains insulated. The Raspberry Pi 4 is the shutter controller and the gPhoto2 host. The camera connects to the Pi by USB. The Pi reaches the storage server over Ethernet when available and Wi-Fi as fallback.
 
-The Pi runs gPhoto2 with `--capture-tethered`, `--keep`, and the camera target set to the memory card. The physical camera shutter is the capture trigger. Downloaded files are staged locally, then copied to the mounted NFS export `/mnt/nikon-nas`. The current server destination is `/export/nikon-z6`. The import process keeps camera originals and uses content hashes for deduplication.
+The Pi runs gPhoto2 with `--capture-tethered`, `--keep`, and the camera target set to the memory card. The physical camera shutter is the capture trigger. Downloaded files are staged locally, then copied to the mounted NFS export configured in `/etc/default/nikon-timelapse`. The import process keeps camera originals and uses content hashes for deduplication.
 
 The proven GPIO path is Raspberry Pi GPIO17 on physical pin 11, active high, with an ARCELI 3 V relay powered by 3V3 physical pin 1 and ground physical pin 6. The pulse is approximately 180 ms. COM and NO are tested open at boot and idle, then closed briefly during a pulse before the camera is attached.
 
@@ -20,11 +20,7 @@ Stringing during the outbound move was observed at 220 C PLA. The sliced U1 G-co
 
 The original Z6 is supported by libgphoto2. The physical-shutter tether path must be tested on the exact camera firmware. Keep `--keep` enabled. A USB disconnect requires stopping or restarting the capture service after reconnecting. Photos taken while disconnected remain on the card and can be backfilled later.
 
-The Raspberry Pi image uses cloud-init for first boot. It supports Ethernet and the `WIFI_NETWORK` Wi-Fi network with the configured passphrase. The local hostname is `pi-host.local` when mDNS is available on the active interface. The server runs the NFS export and does not need to run gPhoto2.
-
-## Prior ESP32-C3 work
-
-The earlier C3 setup used MicroPython, WebREPL, a serial configurator, and a relay listener. That implementation is retained only as historical context. This project owns its optional firmware source and uses the C3 only as an alternative relay controller. The Raspberry Pi implementation is the current working system.
+The Raspberry Pi image uses cloud-init for first boot. Network credentials and hostnames are installation-specific. The server runs the configured NFS export and does not need to run gPhoto2.
 
 ## Validation record
 
