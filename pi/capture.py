@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run physical-shutter Nikon tethering with durable local staging."""
 import os
+import logging
 import signal
 import subprocess
 import shutil
@@ -63,6 +64,11 @@ def main():
     process = subprocess.Popen(command)
     try:
         while running:
+            if process.poll() is not None and running:
+                logging.error("gphoto2 exited with status %s; restarting", process.returncode)
+                time.sleep(5)
+                if running:
+                    process = subprocess.Popen(command)
             transfer_ready_files()
             time.sleep(POLL_SECONDS)
     finally:
