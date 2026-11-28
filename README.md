@@ -15,7 +15,7 @@ for the parked shot macro.
 
 ## Deployment
 
-Install `gphoto2`, Python 3, and the GPIO dependency on the Pi. Copy
+Install `gphoto2`, Python 3, `python3-gpiod`, and `python3-websockets` on the Pi. Copy
 `deploy/nikon-timelapse.env.example` to `/etc/default/nikon-timelapse`, edit the
 paths and NFS source, and create `/etc/default/nikon-relay` with the printer
 host. Install the units from `pi/systemd`. The camera connects over USB.
