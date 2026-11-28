@@ -1,0 +1,75 @@
+# Nikon Z6 timelapse storage and web management
+
+## Getting photos from the original Nikon Z6 to the NAS
+
+These routes are documented for the original Z6 or supported in the cited software. Each needs a practical check with the existing DC2 relay and the chosen NAS.
+
+| Route | Verified model-specific facts | Assessment and checks still needed |
+|---|---|---|
+| **WT-7 → FTP/SFTP server, Auto Send** | Nikon added original Z6 support in WT-7 firmware 1.3. The WT-7 profile supports FTP and SFTP, and **Auto Send** uploads new photos as they are taken. | The documented direct camera-to-NAS route if the NAS can receive uploads over FTP or SFTP. The WT-7 can use Wi-Fi or Ethernet. Test SFTP compatibility and sustained shooting. Set **Delete After Send** to **No** to retain card originals. Nikon warns that a standby timeout can interrupt WT-7 uploads. |
+| **Z6 built-in Wi-Fi → Mac → NAS** | The Z6’s **Connect to PC** pairs with Nikon Wireless Transmitter Utility. In infrastructure mode, the camera and computer communicate through the router. **Auto Send** uploads new photos after saving them to the memory card. | Use a local folder on the Mac as the inbox and sync it to the NAS. This is the first route to try with existing equipment. Keep **Delete After Send** set to **No**. Test standby, reconnect and whether uploads keep up with the intended shot interval. |
+| **USB/PTP → gphoto2 or Nikon tether host** | Nikon documents USB image import from the Z 6 using NX Studio/Nikon Transfer 2. Upstream libgphoto2’s support list marks the Z 6 as capture-capable with live view; its NEWS records Z 6/Z 7 support in libgphoto2 2.5.21. The gphoto2 manual documents event-wait/download mode for transferring files as the camera adds them. Nikon NX Tether also lists the original Z 6 as supported and can download pictures to a computer. | A connected computer is required as a bridge. PTP event-driven download is a plausible fit for a separate wired shutter trigger, but test that a DC2-triggered exposure generates an event that the chosen host software downloads, and verify card retention and duplicate/retry behavior. Nikon identifies the MC-DC2 accessory terminal and USB Type-C connector separately, so the cables use separate ports; Nikon does not document this exact simultaneous DC2-plus-host workflow. Avoid running multiple camera-control/transfer programs against the same USB session. |
+| **Batch ingest from card or USB** | Nikon documents card-reader import and USB transfer from the original Z6. | Leave the card in the camera during capture, then import with a compatible reader or Nikon Transfer 2/NX Studio. This also gives the gallery a way to recover missing frames after an interrupted transfer. |
+
+The DC2 accessory terminal and USB-C port are separate. Before deploying any live transfer route, verify that a relay-fired exposure reaches the NAS and that the original remains on the camera card.
+
+### Primary sources
+
+- Nikon covers built-in Wi-Fi, WTU pairing, Auto Send and upload behavior in the [Z 7/Z 6 Network Guide](https://download.nikonimglib.com/archive3/wRzFz00ogPKw03JpkRH807KlFI92/Z7Z6NWG_%28En%2901.pdf).
+- Nikon lists Z6 support and minimum camera firmware in the [WT-7 firmware notes](https://downloadcenter.nikonimglib.com/en/download/fw/378.html).
+- Nikon documents FTP/SFTP profile setup, Auto Send and standby behavior in the [WT-7 manual](https://download.nikonimglib.com/archive5/OChFm00YRCIj05tQcVZ72fE8vQ82/WT-7UM_EU%28En%2902.pdf).
+- Nikon lists the MC-DC2 accessory terminal and USB-C in the [Z 7/Z 6 accessories](https://onlinemanual.nikonimglib.com/z7_z6/en/14_technical_notes_03.html) and [specifications](https://onlinemanual.nikonimglib.com/z7_z6/en-nsg/14_technical_notes_06.html).
+- Nikon documents USB and Wi-Fi transfer in [Connecting to Computers](https://onlinemanual.nikonimglib.com/z7_z6/en-nsg/10_connections_02.html) and lists original Z6 compatibility in the [NX Tether support notes](https://downloadcenter.nikonimglib.com/en/download/sw/278.html).
+- libgphoto2 lists original Z6 support in its [camera list](https://github.com/gphoto/libgphoto2/wiki/List-of-cameras) and [release history](https://github.com/gphoto/libgphoto2/blob/master/NEWS). The [gphoto2 CLI manual](https://gphoto.sourceforge.io/doc/manual/ref-gphoto2-cli.html) describes tethering and downloading photos in response to camera events.
+
+### Experimental wireless transfer without Nikon desktop software
+
+AeroShutter ships a first-generation Z6 profile and advertises event-driven photo pulls over Nikon PTP/IP. Its documented workflow joins the camera’s own Wi-Fi network, so a Linux host would also need Ethernet or a second network interface to reach the NAS. Its current desktop interface is interactive. A receiver built from its protocol code is an option to investigate if both cable-free capture and unattended Linux operation become requirements. The Z6 profile alone does not establish reliable relay-triggered ingest. [AeroShutter source and connection guide](https://github.com/subhashraveendran/aero-shutter#connecting-to-the-camera)
+
+## Where the web interface should run
+
+| Host | What it should handle | When to choose it |
+| --- | --- | --- |
+| **Existing ESP32-C3 with MicroPython** | A compact page for status, Moonraker address, mode, pulse duration and dry-run. A small update endpoint can stage versioned listener files and restart the board when idle. | First choice for the shutter box. It stays in the existing enclosure and keeps capture independent of the photo library. |
+| **ESP32-S3 with PSRAM** | The same relay and settings UI, with more memory for additional connections, diagnostics or a larger browser bundle. | Upgrade if measurements on the C3 show memory pressure or missed triggers. An S3 such as the N8R8 has 8 MB flash and 8 MB PSRAM. Check the board footprint and GPIO assignment before changing the enclosure. |
+| **NAS or a small Linux host** | A dashboard with job history, thumbnails, RAW downloads, ingest, renders and board management. A host beside the Nikon can also act as the USB capture bridge. | Use the NAS if it can run the service, or use a Pi or other always-on Linux host with a mounted NAS share. Use a small host beside the camera if USB routing or NAS USB access is awkward. It can spool photos locally through a NAS outage and forward them after reconnecting. |
+
+[ESP32-C3 specifications](https://documentation.espressif.com/esp32-c3_datasheet_en.html), [ESP32-S3 board variants](https://docs.espressif.com/projects/esp-idf/en/v5.0.3/esp32s3/hw-reference/esp32s3/user-guide-devkitc-1.html), [MicroPython S3 firmware and PSRAM](https://micropython.org/download/ESP32_GENERIC_S3/).
+
+### C3 implementation options
+
+- **WebREPL first.** Enable it the next time the C3 can be connected by USB, then test an authenticated file upload and readback over Wi-Fi. WebREPL handles file transfer and an interactive prompt. It is independent of the application dashboard, which still needs to be built. Confirm whether the board joins Wi-Fi when capture is disabled. The current listener returns before joining Wi-Fi when `enabled=false`, so network management needs an independent Wi-Fi startup path if the board must remain reachable in that state. [MicroPython WebREPL](https://docs.micropython.org/en/v1.29.0/esp32/quickref.html#webrepl-web-browser-interactive-prompt) · [Current listener entry point](/path/to/source/apps/klipper-timelapse-configurator/board-assets/board_listener.py:621)
+- **Small web server on the C3.** A first version could offer a maintenance page while capture is stopped. For a page that stays live during a print, MicroPython supports an async TCP server. The current listener uses synchronous socket reads and sleeps, so adding an async server alone would leave the request handler waiting on the capture code. Give Moonraker I/O bounded timeouts, yield during waits, and bound the in-memory event log. Both current backends collect events in a list for the life of the loop. Measure heap, response time and trigger timing through a long dry-run with the status page open. [MicroPython asyncio](https://docs.micropython.org/en/v1.29.0/library/asyncio.html#tcp-stream-connections) · [Current polling and event loop](/path/to/source/apps/klipper-timelapse-configurator/board-assets/board_listener.py:486)
+- **Treat settings, scripts and firmware as different update operations.** Validate JSON settings before activating them. Trial network changes and revert if the board cannot reconnect. Stream scripts into a staging location, verify the size and hash, retain the last working version, then activate after the print while disarmed. The current serial uploader truncates final files before sending chunks. Keep the startup and USB recovery path outside editable script files. A small API could start with a read-only status endpoint, a validated settings endpoint and separate stage and activate actions for listener files. A future firmware image updater would require its own OTA partition and rollback design. [Current upload path](/path/to/source/apps/klipper-timelapse-configurator/src/serial/boardFs.js:1) · [Espressif OTA requirements](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/ota.html)
+- **Native firmware is another option on the same C3.** ESP-IDF has a lightweight HTTP server for the C3. Consider it if the MicroPython version misses timing or memory targets. It would mean porting the MOVIBALE listener and preserving the relay pulse behavior. An S3 is a hardware option if retaining MicroPython matters more than a firmware rewrite. [ESP-IDF C3 HTTP server](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/protocols/esp_http_server.html)
+
+## One dashboard for the complete system
+
+```mermaid
+flowchart LR
+    U1["Snapmaker U1"] -->|"Park, wait, request shot"| C3["C3 and relay"]
+    C3 -->|"DC2 shutter"| Z6["Nikon Z6"]
+    Z6 -->|"WT-7 or computer bridge"| Inbox["NAS photo inbox"]
+    UI["Dashboard on NAS or Linux"] <-->|"Settings, updates, status"| C3
+    UI <-->|"Photos, previews, renders"| Inbox
+    U1 -->|"Print job and layer status"| UI
+```
+
+For a single URL served by the C3, the board could serve a tiny HTML and JavaScript page while the browser fetches photos directly from a NAS web service. Photo bytes bypass the board. That requires deciding how both origins share authentication. Hosting the combined dashboard next to the files keeps NAS credentials on the server and lets the C3 expose a small device page for local diagnosis.
+
+The U1 continues to own the parked-shot timing. For Smooth, wait on `M400` after the park move, then invoke a separate shot macro and dwell long enough for the Z6 exposure. Use the C3’s WebSocket agent with a Klipper remote method or adapt HTTP polling to read the supplied macro’s counter. The current C3 HTTP path follows layer counters. The relay fires through DC2 and the photo moves to the NAS independently. A slow upload or video render should never hold the printhead in place. Keep originals on the camera card until the NAS copy is confirmed. [MOVIBALE timing guide](https://github.com/MOVIBALE/esp32-timelapse-box/blob/main/docs/klipper-smooth-timelapse-macro.md) · [C3 layer and WebSocket logic](https://github.com/MOVIBALE/esp32-timelapse-box/blob/main/device_files/board_listener.py)
+
+- **Live print view.** Show printer status, last trigger, last image and whether they matched. Track shutter requests separately from received frames so a relay pulse does not look like a confirmed exposure. Keep the most recent JPEG visible for checking composition.
+- **Sessions and gallery.** Group by printer job, not just G-code filename. Store original NEF/JPEG pairs, thumbnails and a frame manifest in a per-job folder, for example `Timelapses/2026-11-26_<job-id>/`. Use the camera timestamp and trigger sequence to reconcile delayed transfers, with a manual reassignment option. Ingest only complete files and deduplicate repeat uploads. Use the same ingest path to backfill missing frames from the card. If the U1 exposes Moonraker job history, its job ID and timestamps can anchor the grouping. [Moonraker Job History](https://moonraker.readthedocs.io/en/latest/external_api/history/)
+- **Render queue.** Preview a draft MP4, choose frame rate and crop, and create a final render after the print ends and the photo queue drains. Keep failed or cancelled prints available as partial sequences. Optional presets could produce a landscape archive copy and a vertical share copy from the same frames. Linux-side FFmpeg can render the ordered JPEGs while keeping original files separate. [FFmpeg image sequences](https://ffmpeg.org/ffmpeg-formats.html#image2)
+- **Device tab.** Status and recent events, test shot with dry-run as the default, validated settings, script version history and rollback. Have the dashboard call the board’s management API. Keep the administration and upload surface on the local network.
+
+## Suggested sequence
+
+1. **Prove photo arrival without buying anything.** Pair the original Z6 with the Mac using Wireless Transmitter Utility in infrastructure mode, turn on Auto Send, and copy its local inbox to the NAS. First test normal shutter release, then the DC2 relay once the contact checks pass. Leave Delete After Send off. Confirm that each shot remains on the card and arrives in the expected format. Nikon’s Send File As setting can send JPEGs immediately while keeping the NEFs on the card for later import. Check reconnect after camera standby and after a network interruption. [Original Z6 Network Guide](https://download.nikonimglib.com/archive3/wRzFz00ogPKw03JpkRH807KlFI92/Z7Z6NWG_%28En%2901.pdf)
+2. **Prove one complete print session.** Test a short Smooth print in dry-run and verify one request arrives after each intended park. Then bring in the already tested photo path, compare requests with actual received frames, check the final shot, and measure the longest arrival delays. Upload lag affects the gallery, while exposure completion determines the dwell.
+3. **Make management usable before replacing hardware.** Enable WebREPL and build the small C3 status/settings page. Then add a NAS or Linux dashboard over the same board interface. Qualify a bad script rollback and a NAS outage before making this unattended. Revisit WT-7 if eliminating the bridge is the priority, or a Linux USB bridge if wireless transfers prove unreliable.
+
+For multi-hour runs, Nikon documents a separate EP-5B power connector and compatible AC adapter for this body. Do not plan on the original Z6’s USB charging adapter powering it while it shoots. [Nikon power accessories](https://onlinemanual.nikonimglib.com/z7_z6/en-nsg/14_technical_notes_03.html) · [Nikon USB charging behavior](https://onlinemanual.nikonimglib.com/z7_z6/en/03_first_steps_02.html)
+
+No camera, relay, printer or NAS was available for an end-to-end test during this research. The exact NAS SFTP implementation, container support and USB access remain installation-specific.

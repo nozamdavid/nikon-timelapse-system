@@ -1,0 +1,9 @@
+[Unit]
+Description=Nikon local dashboard
+After=network.target
+[Service]
+ExecStart=/usr/bin/python3 /opt/nikon-timelapse/pi/dashboard.py
+Restart=always
+User=nikon
+[Install]
+WantedBy=multi-user.target

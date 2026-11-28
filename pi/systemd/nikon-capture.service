@@ -1,0 +1,9 @@
+[Unit]
+Description=Nikon Z6 timelapse capture
+After=network-online.target
+[Service]
+ExecStart=/usr/bin/python3 /opt/nikon-timelapse/pi/capture.py
+Restart=always
+User=nikon
+[Install]
+WantedBy=multi-user.target
