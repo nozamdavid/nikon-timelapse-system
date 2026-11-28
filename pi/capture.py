@@ -3,6 +3,7 @@
 import os
 import signal
 import subprocess
+import shutil
 import time
 from pathlib import Path
 
@@ -22,6 +23,15 @@ stable_sizes = {}
 
 
 def transfer_ready_files():
+    expected = os.environ.get("NIKON_EXPECTED_SOURCE", "STORAGE_HOST:/export/nikon-z6")
+    mounted = subprocess.run(
+        ["findmnt", "-rn", "-M", str(DEST), "-o", "SOURCE"],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if mounted.stdout.strip() != expected:
+        return
     DEST.mkdir(parents=True, exist_ok=True)
     now = time.time()
     for source in sorted(STAGE.glob("*")):
@@ -33,8 +43,9 @@ def transfer_ready_files():
         if previous != size or now - source.stat().st_mtime < 2:
             continue
         temporary = DEST / f".{source.name}.partial"
-        source.replace(temporary)
-        temporary.replace(DEST / source.name)
+        shutil.copy2(source, temporary)
+        os.replace(temporary, DEST / source.name)
+        source.unlink()
 
 
 def main():
