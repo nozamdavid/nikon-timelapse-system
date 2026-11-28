@@ -47,6 +47,8 @@ python3 -m py_compile pi/capture.py pi/relay.py pi/dashboard.py
 
 The optional C3 firmware is own-source and independent of the earlier configurator. The Pi implementation is the supported capture path.
 
+Review [`docs/deployment-handover.md`](docs/deployment-handover.md) before replacing an existing camera process.
+
 ## Deployment verification
 
 The new package is installed on the live Pi at `/opt/nikon-timelapse`. Remote Python and shell checks passed. The active camera process remains `/opt/legacy-capture/bin/capture.sh` with its Nikon USB process and PID unchanged. The new systemd definitions are loaded for the next planned capture handover. The new status dashboard is active on port 8080. The existing armed relay process remains in service until a print-safe handover window.

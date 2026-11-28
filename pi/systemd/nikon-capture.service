@@ -9,7 +9,6 @@ User=pi
 Environment=NIKON_STAGE=/home/pi/.local/share/nikon-timelapse/staging
 Environment=NIKON_DESTINATION=/mnt/nikon-nas
 Environment=NIKON_EXPECTED_SOURCE=STORAGE_HOST:/export/nikon-z6
-Environment=NIKON_EXPECTED_SOURCE=STORAGE_HOST:/export/nikon-z6
 ExecStart=/usr/bin/python3 /opt/nikon-timelapse/pi/capture.py
 Restart=always
 RestartSec=5
