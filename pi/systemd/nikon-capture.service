@@ -1,9 +1,17 @@
 [Unit]
-Description=Nikon Z6 timelapse capture
+Description=Nikon Z6 physical-shutter tether capture
 After=network-online.target
+Wants=network-online.target
+
 [Service]
+Type=simple
+User=pi
+Environment=NIKON_STAGE=/home/pi/.local/share/nikon-timelapse/staging
+Environment=NIKON_DESTINATION=/mnt/nikon-nas
 ExecStart=/usr/bin/python3 /opt/nikon-timelapse/pi/capture.py
 Restart=always
-User=nikon
+RestartSec=5
+KillSignal=SIGTERM
+
 [Install]
 WantedBy=multi-user.target

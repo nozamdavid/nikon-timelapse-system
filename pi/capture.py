@@ -18,10 +18,19 @@ def stop(_signal, _frame):
     running = False
 
 
+stable_sizes = {}
+
+
 def transfer_ready_files():
     DEST.mkdir(parents=True, exist_ok=True)
+    now = time.time()
     for source in sorted(STAGE.glob("*")):
         if not source.is_file() or source.name.endswith(".partial"):
+            continue
+        size = source.stat().st_size
+        previous = stable_sizes.get(source)
+        stable_sizes[source] = size
+        if previous != size or now - source.stat().st_mtime < 2:
             continue
         temporary = DEST / f".{source.name}.partial"
         source.replace(temporary)
