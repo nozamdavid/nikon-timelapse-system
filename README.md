@@ -46,3 +46,9 @@ python3 -m py_compile pi/capture.py pi/relay.py pi/dashboard.py
 ```
 
 The optional C3 firmware is own-source and independent of the earlier configurator. The Pi implementation is the supported capture path.
+
+## Deployment verification
+
+The new package was staged on the live Pi at `/opt/nikon-timelapse`. Remote Python and shell checks passed. The active camera unit stayed at `/opt/legacy-capture/bin/capture.sh`, with its Nikon USB process and PID unchanged.
+
+The refreshed SolidCraft export package is under `enclosure-solidcraft/`. It contains ARCELI and PC817 base and lid STLs plus [export notes](enclosure-solidcraft/EXPORT_NOTES.md). SolidCraft opened the source and exposed the expected bodies. Its external Save As Mesh step needs to be completed manually if native SolidCraft export metadata is required.
