@@ -34,14 +34,13 @@ def transfer_ready_files():
     if mounted.stdout.strip() != expected:
         return
     DEST.mkdir(parents=True, exist_ok=True)
-    now = time.time()
     for source in sorted(STAGE.glob("*")):
         if not source.is_file() or source.name.endswith(".partial"):
             continue
         size = source.stat().st_size
         previous = stable_sizes.get(source)
         stable_sizes[source] = size
-        if previous != size or now - source.stat().st_mtime < 2:
+        if previous != size:
             continue
         temporary = DEST / f".{source.name}.partial"
         shutil.copy2(source, temporary)
@@ -68,7 +67,7 @@ def main():
                 logging.error("gphoto2 exited with status %s; restarting", process.returncode)
                 time.sleep(5)
                 if running:
-                    process = subprocess.Popen(command)
+                    process = subprocess.Popen(command, cwd=STAGE)
             transfer_ready_files()
             time.sleep(POLL_SECONDS)
     finally:
